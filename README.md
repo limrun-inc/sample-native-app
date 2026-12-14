@@ -1,7 +1,7 @@
 # Sample Native App
 
 This is a sample iOS app that your coding agent in Linux can build and test using
-Limrun with remote XCode & iOS simulator.
+Limrun with remote Xcode & iOS simulator.
 
 ## Setup
 
@@ -27,9 +27,9 @@ The first screen has a name field and a button. Build it, attach a simulator, an
 ```bash
 lim xcode build .
 lim ios create --attach
-lim ios set-text "Ada" --ax-unique-id nameField
-lim ios tap-element --ax-unique-id greetButton
-lim ios element-tree --json | grep "Hello, Ada!"
+lim ios ax set-value "Ada" --ax-unique-id nameField
+lim ios ax tap --ax-unique-id greetButton
+lim ios ax tree --json | grep "Hello, Ada!"
 lim ios app-log com.limrun.sample-native --tail 50 | grep '\[sample\]'
 ```
 
@@ -43,7 +43,7 @@ The heading changes to `Hello, Ada!` and the app logs `[sample] greeted Ada`.
 
 ## Local Builds
 
-If you're on macOS with access to XCode, you can get a simulator build of this
+If you're on macOS with access to Xcode, you can get a simulator build of this
 project and upload to Limrun Asset Storage so that you can get simulators
 with this app pre-installed.
 
@@ -67,13 +67,13 @@ tar -czf sample-native-app.app.tar.gz \
 
 Push to Limrun Asset Storage.
 ```bash
-lim push sample-native-app.app.tar.gz
+lim asset push sample-native-app.app.tar.gz
 ```
 
 Now you can use it in your iOS instances!
 
 ```bash
-lim run ios --install-asset=sample-native-app.app.tar.gz
+lim ios create --install-asset sample-native-app.app.tar.gz
 ```
 
 ## Run the tests
@@ -121,4 +121,4 @@ xcrun xcresulttool export attachments --path Tests.xcresult --output-path attach
 The coverage report shows `Greeter.shortened(_:)` partly covered, because no test passes a
 single word longer than 16 characters. Add one and run the tests again to see the number change.
 
-See [Run XCTest suites](https://docs.limrun.com/docs/testing/xctest) for every option.
+See [Run XCTest suites](https://docs.limrun.com/testing/xctest) for every option.
