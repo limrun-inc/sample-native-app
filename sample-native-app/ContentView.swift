@@ -1,68 +1,68 @@
-//
-//  ContentView.swift
-//  sample-native-app
-//
-//  Created by Muvaffak on 1/16/26.
-//
-
 import SwiftUI
 
+/// Switches between the start, game and game over screens.
 struct ContentView: View {
-    @State private var name = ""
-    @State private var greeting = Greeter.greeting(for: "")
-    @FocusState private var nameFocused: Bool
+    @State private var game = GameModel()
+    @AppStorage("timeLimit") private var timeLimit: TimeLimit = .three
 
     var body: some View {
-        VStack(spacing: 28) {
-            Image("Logo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 220)
-                .padding(.bottom, 12)
-                .accessibilityLabel("Limrun")
+        ZStack {
+            GameBackground()
 
-            VStack(spacing: 8) {
-                Text(greeting)
-                    .font(.largeTitle.bold())
-                    .accessibilityIdentifier("greeting")
-                Text("Type your name and tap Say hello.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .multilineTextAlignment(.center)
-
-            VStack(spacing: 12) {
-                TextField("Your name", text: $name)
-                    .focused($nameFocused)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .onSubmit(greet)
-                    .padding(.horizontal, 16)
-                    .frame(height: 50)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityIdentifier("nameField")
-                Button(action: greet) {
-                    Text("Say hello")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
+            switch game.phase {
+            case .ready:
+                StartView(timeLimit: $timeLimit) {
+                    game.start(with: timeLimit)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .buttonBorderShape(.roundedRectangle(radius: 14))
-                .accessibilityIdentifier("greetButton")
+                .transition(.blurReplace)
+            case .playing:
+                GameView(game: game)
+                    .transition(.opacity)
+            case .gameOver:
+                GameOverView(score: game.score, timeLimit: game.timeLimit) {
+                    game.returnToStart()
+                }
+                .transition(.blurReplace)
             }
         }
-        .padding(24)
-        .frame(maxWidth: 420, maxHeight: .infinity)
-        .animation(.snappy, value: greeting)
+        .animation(.smooth(duration: 0.45), value: game.phase)
+        .sensoryFeedback(.error, trigger: game.phase) { _, newPhase in
+            newPhase == .gameOver
+        }
     }
+}
 
-    // The log line lets the docs show that app output is readable from the
-    // simulator, next to the change on screen.
-    private func greet() {
-        greeting = Greeter.greeting(for: name)
-        nameFocused = false
-        print("[sample] greeted \(Greeter.recipient(for: name))")
+/// A quiet backdrop with a soft accent glow that adapts to light and dark mode.
+struct GameBackground: View {
+    var body: some View {
+        Color(.systemBackground)
+            .overlay(alignment: .top) {
+                RadialGradient(
+                    colors: [Color.accentColor.opacity(0.14), .clear],
+                    center: .top,
+                    startRadius: 0,
+                    endRadius: 520
+                )
+            }
+            .ignoresSafeArea()
+    }
+}
+
+/// Centers its content in the available space and scrolls only when the
+/// content does not fit, as in landscape or at large Dynamic Type sizes.
+struct CenteredScrollView<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                content
+                    .padding(24)
+                    .frame(maxWidth: 440)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 }
 

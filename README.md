@@ -1,7 +1,13 @@
-# Sample Native App
+# Speedy Circles
 
-This is a sample iOS app that your coding agent in Linux can build and test using
-Limrun with remote Xcode & iOS simulator.
+A native iOS game in SwiftUI, and a sample that your coding agent in Linux can build and test
+using Limrun with remote Xcode & iOS simulator.
+
+Pick a time limit (2.0s, 3.0s or 5.0s) and tap Start. Tap the circle before the countdown runs
+out: each hit scores a point, and the circle shrinks, changes color, jumps to a new spot and
+resets the countdown. Miss, and the game shows your final score and a Retry button that returns
+to the start screen. The circle never shrinks below Apple's 44 pt minimum hit target and always
+stays inside the play area.
 
 ## Setup
 
@@ -22,24 +28,29 @@ so you know how to use the `lim` CLI to build and test iOS apps.
 
 ## Drive the app
 
-The first screen has a name field and a button. Build it, attach a simulator, and drive it:
+Build it, attach a simulator, start a game, and score a point:
 
 ```bash
 lim xcode build .
 lim ios create --attach
-lim ios ax set-value "Ada" --ax-unique-id nameField
-lim ios ax tap --ax-unique-id greetButton
-lim ios ax tree --json | grep "Hello, Ada!"
-lim ios app-log com.limrun.sample-native --tail 50 | grep '\[sample\]'
+lim ios ax tap --ax-unique-id startButton
+lim ios ax tap --ax-unique-id circle
+lim ios ax tree --json | grep -A2 '"score"'
+lim ios app-log com.limrun.sample-native --tail 50 | grep '\[speedy\]'
 ```
 
-The heading changes to `Hello, Ada!` and the app logs `[sample] greeted Ada`.
+The score reads `1`, and the app logs `[speedy] hit, score 1`. Stop tapping and the game ends
+when the countdown runs out (`[speedy] game over, final score 1`).
 
 | Element | Identifier |
 | --- | --- |
-| Heading | `greeting` |
-| Name field | `nameField` |
-| Say hello button | `greetButton` |
+| Time limit picker (segments labeled `2.0s`, `3.0s`, `5.0s`) | `timeLimitPicker` |
+| Start button | `startButton` |
+| Circle | `circle` |
+| Score (value is the score) | `score` |
+| Time left (value is the countdown) | `timeLeft` |
+| Final score (value is the score) | `finalScore` |
+| Retry button | `retryButton` |
 
 ## Local Builds
 
@@ -78,7 +89,8 @@ lim ios create --install-asset sample-native-app.app.tar.gz
 
 ## Run the tests
 
-The scheme has a unit test target, with XCTest and Swift Testing cases, and a UI test target.
+The scheme has a unit test target with Swift Testing cases for the game rules and the game model,
+and a UI test target that plays a round.
 
 ```bash
 lim xcode test . --scheme sample-native-app
@@ -96,13 +108,13 @@ coverage. Both need `lim` 0.53.0 or later.
 lim xcode test . --scheme sample-native-app --result-bundle Tests.xcresult --coverage
 ```
 
-To rerun one test class, skip the build. The command reuses the last test build, so it takes
+To rerun one test suite, skip the build. The command reuses the last test build, so it takes
 no path or scheme:
 
 ```bash
 lim xcode test --without-building \
-  --only-testing sample-native-appTests/GreeterTests \
-  --result-bundle Greeter.xcresult --coverage
+  --only-testing sample-native-appTests/GameRulesTests \
+  --result-bundle GameRules.xcresult --coverage
 ```
 
 Read a bundle on a Mac with the tools that ship with Xcode:
@@ -117,8 +129,5 @@ xcrun xccov view --report Tests.xcresult
 # The screenshot that the UI test attaches
 xcrun xcresulttool export attachments --path Tests.xcresult --output-path attachments
 ```
-
-The coverage report shows `Greeter.shortened(_:)` partly covered, because no test passes a
-single word longer than 16 characters. Add one and run the tests again to see the number change.
 
 See [Run XCTest suites](https://docs.limrun.com/testing/xctest) for every option.
